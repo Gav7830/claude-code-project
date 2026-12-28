@@ -2,6 +2,12 @@
     <string name="app_name">NoAds TV</string>
     <string name="offline">אין חיבור ל‑YouTube\nלחצו OK כדי לנסות שוב</string>
     <string name="old_webview">יש לעדכן את Android System WebView כדי שחסימת הפרסומות תעבוד באופן מלא</string>
+    <string name="update_title">יש גרסה חדשה</string>
+    <string name="update_message">גרסה %1$s מוכנה להתקנה. האפליקציה תיסגר בסיום העדכון.</string>
+    <string name="update_now">עדכן עכשיו</string>
+    <string name="update_later">אחר כך</string>
+    <string name="update_progress">מוריד את העדכון…</string>
+    <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>
     </style>

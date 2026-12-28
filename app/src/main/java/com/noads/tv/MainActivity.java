@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         createWebView();
+        new Updater(this).check();
     }
 
     @SuppressLint("SetJavaScriptEnabled")
