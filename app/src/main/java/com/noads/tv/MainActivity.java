@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -40,11 +41,16 @@ public class MainActivity extends Activity {
             "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) "
                     + "Chrome/120.0.0.0 Safari/537.36 WebAppManager";
 
+    private static final int MAX_QUICK_CRASHES = 3;
+
     private FrameLayout root;
     private WebView web;
     private TextView offline;
     private String script;
     private boolean scriptAtDocumentStart;
+    /** Crashes in a row where the page process died soon after it started. */
+    private int quickCrashes;
+    private long webCreatedAt;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -54,7 +60,6 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
 
         offline = new TextView(this);
-        offline.setText(R.string.offline);
         offline.setTextColor(Color.WHITE);
         offline.setTextSize(24);
         offline.setGravity(Gravity.CENTER);
@@ -69,6 +74,7 @@ public class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     private void createWebView() {
         web = new WebView(this);
+        webCreatedAt = SystemClock.elapsedRealtime();
         web.setBackgroundColor(Color.BLACK);
         root.removeAllViews();
         root.addView(web);
@@ -97,6 +103,11 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         web.loadUrl(HOME);
         web.requestFocus();
+    }
+
+    private void showMessage(int text) {
+        offline.setText(text);
+        offline.setVisibility(View.VISIBLE);
     }
 
     private class Client extends WebViewClient {
@@ -129,7 +140,7 @@ public class MainActivity extends Activity {
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame()) {
                 Log.w("NoAds", "load failed: " + error.getDescription());
-                offline.setVisibility(View.VISIBLE);
+                showMessage(R.string.offline);
             }
         }
 
@@ -138,7 +149,10 @@ public class MainActivity extends Activity {
             // TVs are short on memory; restart the page instead of crashing the app.
             root.removeView(view);
             view.destroy();
-            createWebView();
+            boolean quick = SystemClock.elapsedRealtime() - webCreatedAt < 60_000;
+            quickCrashes = quick ? quickCrashes + 1 : 0;
+            if (quickCrashes < MAX_QUICK_CRASHES) createWebView();
+            else showMessage(R.string.webview_crash);
             return true;
         }
     }
@@ -177,7 +191,12 @@ public class MainActivity extends Activity {
             if (key == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);
             if (down && (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER)) {
                 offline.setVisibility(View.GONE);
-                web.loadUrl(HOME);
+                if (quickCrashes >= MAX_QUICK_CRASHES) {
+                    quickCrashes = 0;
+                    createWebView();
+                } else {
+                    web.loadUrl(HOME);
+                }
             }
             return true;
         }
