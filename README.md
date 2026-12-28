@@ -15,6 +15,11 @@ Build (needs the Android SDK and JDK 17 or later): `./gradlew assembleRelease`
 
 Test the filter (needs Playwright with Chromium): `node test/adblock.test.js`
 
+### Troubleshooting
+
+Hold Back on the remote and choose the diagnostic log. The log stays on the device and leaves out
+address parameters, which can hold sign-in codes.
+
 ### Signing
 
 The signing key is not in this repository. To get a signed APK, put the key file in the

@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
-import android.util.Log;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -26,7 +25,6 @@ import java.net.URL;
 final class Updater {
     private static final String DIST =
             "https://raw.githubusercontent.com/Gav7830/claude-code-project/main/dist/";
-    private static final String TAG = "NoAds";
 
     private final Activity activity;
 
@@ -42,7 +40,7 @@ final class Updater {
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
                 if (Version.isNewer(latest, installed)) onUi(() -> offer(latest));
             } catch (Exception e) {
-                Log.w(TAG, "update check failed", e); // Never disturb viewing over this.
+                Diagnostics.log("update check failed: " + e); // Never disturb viewing over this.
             }
         }).start();
     }
@@ -68,7 +66,7 @@ final class Updater {
             try {
                 stage(app, DIST + "NoAdsTV.apk?v=" + version);
             } catch (Exception e) {
-                Log.w(TAG, "update failed", e);
+                Diagnostics.log("update failed: " + e);
                 onUi(() -> Toast.makeText(app, R.string.update_failed, Toast.LENGTH_LONG).show());
             }
             onUi(progress::dismiss);

@@ -1,16 +1,18 @@
 package com.noads.tv;
 
 import android.annotation.SuppressLint;
+import android.annotation.TargetApi;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
@@ -22,6 +24,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -42,6 +45,11 @@ public class MainActivity extends Activity {
                     + "Chrome/120.0.0.0 Safari/537.36 WebAppManager";
 
     private static final int MAX_QUICK_CRASHES = 3;
+    private static final String PAGE_STATE = "(function(){var v=document.querySelector('video'),"
+            + "n=window.__noads;return {adsRemoved:n?n.removed:'filter missing',adsSkipped:n&&n.skipped,"
+            + "video:v?{time:Math.round(v.currentTime),paused:v.paused,ready:v.readyState,"
+            + "width:v.videoWidth,error:v.error&&v.error.code}:null,"
+            + "adShowing:!!document.querySelector('.ad-showing')}})()";
 
     private FrameLayout root;
     private WebView web;
@@ -55,6 +63,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Diagnostics.init(this);
+        Diagnostics.log("WebView " + Diagnostics.webView(this));
         script = readAsset("adblock.js");
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -113,7 +123,22 @@ public class MainActivity extends Activity {
     private class Client extends WebViewClient {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap icon) {
+            Diagnostics.log("page started " + Diagnostics.safe(Uri.parse(url)));
             if (!scriptAtDocumentStart) view.evaluateJavascript(script, null);
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            Diagnostics.log("page finished " + Diagnostics.safe(Uri.parse(url)));
+        }
+
+        @Override
+        public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                        WebResourceResponse response) {
+            if (request.isForMainFrame() || response.getStatusCode() == 403) {
+                Diagnostics.log("HTTP " + response.getStatusCode() + " "
+                        + Diagnostics.safe(request.getUrl()));
+            }
         }
 
         @Override
@@ -139,13 +164,15 @@ public class MainActivity extends Activity {
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame()) {
-                Log.w("NoAds", "load failed: " + error.getDescription());
+                Diagnostics.log("load failed: " + error.getDescription());
                 showMessage(R.string.offline);
             }
         }
 
         @Override
+        @TargetApi(26) // Older versions never call it.
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            Diagnostics.log("page process " + (detail.didCrash() ? "crashed" : "killed for memory"));
             // TVs are short on memory; restart the page instead of crashing the app.
             root.removeView(view);
             view.destroy();
@@ -171,6 +198,14 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public boolean onConsoleMessage(ConsoleMessage m) {
+            if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                Diagnostics.log("console: " + m.message().replaceAll("\\?\\S*", ""));
+            }
+            return true;
+        }
+
+        @Override
         public void onCloseWindow(WebView window) {
             finish(); // "Exit" in YouTube's own menu
         }
@@ -187,8 +222,17 @@ public class MainActivity extends Activity {
         int key = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
 
+        // Holding Back opens the menu everywhere, even if the page is stuck.
+        if (key == KeyEvent.KEYCODE_BACK && down && e.getRepeatCount() > 0) {
+            if (e.isLongPress()) showMenu();
+            return true;
+        }
+
         if (offline.getVisibility() == View.VISIBLE) {
-            if (key == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);
+            if (key == KeyEvent.KEYCODE_BACK) {
+                if (!down && !e.isCanceled()) finish();
+                return true;
+            }
             if (down && (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER)) {
                 offline.setVisibility(View.GONE);
                 if (quickCrashes >= MAX_QUICK_CRASHES) {
@@ -203,11 +247,6 @@ public class MainActivity extends Activity {
 
         switch (key) {
             case KeyEvent.KEYCODE_BACK:
-                // Holding Back always leaves the app, even if the page is stuck.
-                if (down && e.getRepeatCount() > 0) {
-                    if (e.isLongPress()) finish();
-                    return true;
-                }
                 return forward(e, KeyEvent.KEYCODE_ESCAPE);
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_BUTTON_A:
@@ -227,6 +266,46 @@ public class MainActivity extends Activity {
             default:
                 return super.dispatchKeyEvent(e);
         }
+    }
+
+    private void showMenu() {
+        new AlertDialog.Builder(this)
+                .setItems(new CharSequence[]{getString(R.string.menu_exit), getString(R.string.menu_log)},
+                        (d, which) -> {
+                            if (which == 0) finish();
+                            else collectReport();
+                        })
+                .show();
+    }
+
+    /** Asks the page for its state, but shows the log even when the page does not answer. */
+    private void collectReport() {
+        boolean[] shown = {false};
+        web.evaluateJavascript(PAGE_STATE, state -> {
+            if (!shown[0]) showReport(state);
+            shown[0] = true;
+        });
+        root.postDelayed(() -> {
+            if (!shown[0]) showReport("no answer");
+            shown[0] = true;
+        }, 2000);
+    }
+
+    private void showReport(String state) {
+        if (isFinishing() || isDestroyed()) return;
+        TextView text = new TextView(this);
+        text.setText(Diagnostics.report(this, state));
+        text.setTextColor(Color.WHITE);
+        text.setTextSize(12);
+        text.setTextDirection(View.TEXT_DIRECTION_LTR);
+        text.setPadding(32, 24, 32, 24);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFocusable(true);
+        scroll.addView(text);
+        AlertDialog dialog = new AlertDialog.Builder(
+                this, android.R.style.Theme_Material_NoActionBar_Fullscreen).setView(scroll).create();
+        dialog.show();
+        scroll.requestFocus();
     }
 
     private boolean forward(KeyEvent e, int key) {

@@ -9,6 +9,8 @@
     <string name="update_later">אחר כך</string>
     <string name="update_progress">מוריד את העדכון…</string>
     <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
+    <string name="menu_exit">יציאה</string>
+    <string name="menu_log">יומן אבחון</string>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
