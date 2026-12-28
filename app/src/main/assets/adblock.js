@@ -1,12 +1,13 @@
 /*
- * Runs before YouTube's own scripts. Removes ad data from the JSON the page
+ * Normally runs before YouTube's own scripts. On older WebViews it is injected while the page
+ * loads, possibly more than once, so it must also work late and only install itself once. Removes ad data from the JSON the page
  * parses, so the player and the home screen never learn there was an ad.
  * Written in ES5 because TV WebViews can be old.
  */
 (function () {
   'use strict';
   if (window.__noads) return;
-  var stats = window.__noads = { removed: 0, skipped: 0 };
+  var stats = window.__noads = { removed: 0, skipped: 0, adsSeen: 0, installed: document.readyState };
 
   // Ad schedules attached to player responses.
   var AD_FIELDS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams'];
@@ -89,16 +90,28 @@
 
   // Data written inline into the page as an object literal.
   ['ytInitialPlayerResponse', 'ytInitialData'].forEach(function (name) {
-    var value = window[name];
-    Object.defineProperty(window, name, {
-      configurable: true,
-      get: function () { return value; },
-      set: function (v) { value = safeClean(v); }
-    });
+    var value = safeClean(window[name]);
+    try {
+      Object.defineProperty(window, name, {
+        configurable: true,
+        get: function () { return value; },
+        set: function (v) { value = safeClean(v); }
+      });
+    } catch (e) {
+      // Injected late: the page already declared it, and it was cleaned in place above.
+    }
   });
 
   // Safety net: if an ad still starts, jump to its end.
+  var adShowing = false;
   setInterval(function () {
+    var ad = !!document.querySelector('.html5-video-player.ad-showing');
+    if (ad && !adShowing) {
+      stats.adsSeen++;
+      // MainActivity copies console errors to the diagnostic log.
+      console.error('NoAds: ad started, removed=' + stats.removed + ' installed=' + stats.installed);
+    }
+    adShowing = ad;
     var v = document.querySelector('.html5-video-player.ad-showing video');
     if (v && isFinite(v.duration) && v.duration > 0 && v.currentTime < v.duration - 0.2) {
       v.currentTime = v.duration - 0.1;

@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
     private static final int MAX_QUICK_CRASHES = 3;
     private static final String PAGE_STATE = "(function(){var v=document.querySelector('video'),"
             + "n=window.__noads;return {adsRemoved:n?n.removed:'filter missing',adsSkipped:n&&n.skipped,"
+            + "adsSeen:n&&n.adsSeen,installed:n&&n.installed,"
             + "video:v?{time:Math.round(v.currentTime),paused:v.paused,ready:v.readyState,"
             + "width:v.videoWidth,error:v.error&&v.error.code}:null,"
             + "adShowing:!!document.querySelector('.ad-showing')}})()";
@@ -55,7 +56,6 @@ public class MainActivity extends Activity {
     private WebView web;
     private TextView offline;
     private String script;
-    private boolean scriptAtDocumentStart;
     /** Crashes in a row where the page process died soon after it started. */
     private int quickCrashes;
     private long webCreatedAt;
@@ -102,7 +102,8 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
-        scriptAtDocumentStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
+        boolean scriptAtDocumentStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
+        Diagnostics.log("early filter " + (scriptAtDocumentStart ? "supported" : "not supported"));
         if (scriptAtDocumentStart) {
             WebViewCompat.addDocumentStartJavaScript(
                     web, script, Collections.singleton("https://*.youtube.com"));
@@ -116,6 +117,17 @@ public class MainActivity extends Activity {
         web.requestFocus();
     }
 
+    /**
+     * Older WebViews cannot run the filter before the page, and a single early attempt can land in
+     * the previous document. The script installs itself once, so repeating it is harmless.
+     */
+    private void inject(WebView view) {
+        String url = view.getUrl();
+        if (url != null && Hosts.under(Uri.parse(url).getHost(), "youtube.com")) {
+            view.evaluateJavascript(script, null);
+        }
+    }
+
     private void showMessage(int text) {
         offline.setText(text);
         offline.setVisibility(View.VISIBLE);
@@ -125,12 +137,18 @@ public class MainActivity extends Activity {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap icon) {
             Diagnostics.log("page started " + Diagnostics.safe(Uri.parse(url)));
-            if (!scriptAtDocumentStart) view.evaluateJavascript(script, null);
+            inject(view);
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
             Diagnostics.log("page finished " + Diagnostics.safe(Uri.parse(url)));
+            inject(view);
+        }
+
+        @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            inject(view);
         }
 
         @Override
@@ -186,6 +204,11 @@ public class MainActivity extends Activity {
     }
 
     private class Chrome extends WebChromeClient {
+        @Override
+        public void onProgressChanged(WebView view, int progress) {
+            inject(view);
+        }
+
         @Override
         public void onPermissionRequest(PermissionRequest request) {
             for (String r : request.getResources()) {
