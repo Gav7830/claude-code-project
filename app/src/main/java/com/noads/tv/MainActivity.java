@@ -1,0 +1,255 @@
+package com.noads.tv;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Collections;
+
+public class MainActivity extends Activity {
+    private static final String HOME = "https://www.youtube.com/tv";
+    /** YouTube serves its remote-friendly interface only to TV browsers. */
+    private static final String TV_USER_AGENT =
+            "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) "
+                    + "Chrome/120.0.0.0 Safari/537.36 WebAppManager";
+
+    private FrameLayout root;
+    private WebView web;
+    private TextView offline;
+    private String script;
+    private boolean scriptAtDocumentStart;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        script = readAsset("adblock.js");
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+
+        offline = new TextView(this);
+        offline.setText(R.string.offline);
+        offline.setTextColor(Color.WHITE);
+        offline.setTextSize(24);
+        offline.setGravity(Gravity.CENTER);
+        offline.setBackgroundColor(Color.BLACK);
+        offline.setVisibility(View.GONE);
+
+        setContentView(root);
+        createWebView();
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void createWebView() {
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        root.removeAllViews();
+        root.addView(web);
+        root.addView(offline);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setUserAgentString(TV_USER_AGENT);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+
+        scriptAtDocumentStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
+        if (scriptAtDocumentStart) {
+            WebViewCompat.addDocumentStartJavaScript(
+                    web, script, Collections.singleton("https://*.youtube.com"));
+        } else {
+            Toast.makeText(this, R.string.old_webview, Toast.LENGTH_LONG).show();
+        }
+
+        web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
+        web.loadUrl(HOME);
+        web.requestFocus();
+    }
+
+    private class Client extends WebViewClient {
+        @Override
+        public void onPageStarted(WebView view, String url, Bitmap icon) {
+            if (!scriptAtDocumentStart) view.evaluateJavascript(script, null);
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            // Keep the app on YouTube and the Google sign-in pages.
+            Uri uri = request.getUrl();
+            return request.isForMainFrame()
+                    && !("https".equals(uri.getScheme())
+                    && (Hosts.under(uri.getHost(), "youtube.com")
+                    || Hosts.under(uri.getHost(), "google.com")
+                    || Hosts.under(uri.getHost(), "google.co.il")));
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri uri = request.getUrl();
+            if (request.isForMainFrame() || !Hosts.isAd(uri.getHost(), uri.getPath())) return null;
+            return new WebResourceResponse("text/plain", "utf-8", 204, "No Content",
+                    Collections.singletonMap("Access-Control-Allow-Origin", "*"),
+                    new ByteArrayInputStream(new byte[0]));
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            if (request.isForMainFrame()) {
+                Log.w("NoAds", "load failed: " + error.getDescription());
+                offline.setVisibility(View.VISIBLE);
+            }
+        }
+
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            // TVs are short on memory; restart the page instead of crashing the app.
+            root.removeView(view);
+            view.destroy();
+            createWebView();
+            return true;
+        }
+    }
+
+    private class Chrome extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            for (String r : request.getResources()) {
+                if (PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID.equals(r)
+                        && Hosts.under(request.getOrigin().getHost(), "youtube.com")) {
+                    request.grant(new String[]{r});
+                    return;
+                }
+            }
+            request.deny();
+        }
+
+        @Override
+        public void onCloseWindow(WebView window) {
+            finish(); // "Exit" in YouTube's own menu
+        }
+
+        @Override
+        public Bitmap getDefaultVideoPoster() {
+            // Hides the grey play icon WebView draws before a video starts.
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int key = e.getKeyCode();
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+
+        if (offline.getVisibility() == View.VISIBLE) {
+            if (key == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);
+            if (down && (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER)) {
+                offline.setVisibility(View.GONE);
+                web.loadUrl(HOME);
+            }
+            return true;
+        }
+
+        switch (key) {
+            case KeyEvent.KEYCODE_BACK:
+                // Holding Back always leaves the app, even if the page is stuck.
+                if (down && e.getRepeatCount() > 0) {
+                    if (e.isLongPress()) finish();
+                    return true;
+                }
+                return forward(e, KeyEvent.KEYCODE_ESCAPE);
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_BUTTON_A:
+                return forward(e, KeyEvent.KEYCODE_ENTER);
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                return media(down, 179);
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                return media(down, 415);
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                return media(down, 19);
+            case KeyEvent.KEYCODE_MEDIA_STOP:
+                return media(down, 413);
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                return media(down, 412);
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                return media(down, 417);
+            default:
+                return super.dispatchKeyEvent(e);
+        }
+    }
+
+    private boolean forward(KeyEvent e, int key) {
+        web.dispatchKeyEvent(new KeyEvent(e.getDownTime(), e.getEventTime(), e.getAction(), key,
+                e.getRepeatCount(), e.getMetaState(), e.getDeviceId(), 0, e.getFlags(), e.getSource()));
+        return true;
+    }
+
+    private boolean media(boolean down, int code) {
+        if (down) web.evaluateJavascript("window.__noadsKey&&__noadsKey(" + code + ")", null);
+        return true;
+    }
+
+    @Override
+    protected void onPause() {
+        web.evaluateJavascript(
+                "document.querySelectorAll('video').forEach(function(v){v.pause()})", null);
+        web.onPause();
+        CookieManager.getInstance().flush(); // keeps the user signed in
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        root.removeAllViews();
+        web.destroy();
+        super.onDestroy();
+    }
+
+    private String readAsset(String name) {
+        try (InputStream in = getAssets().open(name)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}
