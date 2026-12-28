@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Builds the signed app and places it in dist/, where users and the in-app updater fetch it.
+set -euo pipefail
+cd "$(dirname "$0")"
+[ -f keystore.properties ] || { echo "keystore.properties is missing; updates must be signed (see README.md)" >&2; exit 1; }
+node test/adblock.test.js
+classes=$(mktemp -d)
+trap 'rm -rf "$classes"' EXIT
+javac -d "$classes" app/src/main/java/com/noads/tv/Version.java test/VersionTest.java
+java -cp "$classes" com.noads.tv.VersionTest
+./gradlew assembleRelease lintRelease --parallel --console=plain
+version=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
+mkdir -p dist
+cp app/build/outputs/apk/release/app-release.apk dist/NoAdsTV.apk
+printf '{"version": "%s"}\n' "$version" > dist/version.json
+echo "dist/ is ready: version $version"

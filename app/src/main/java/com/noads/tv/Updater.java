@@ -20,12 +20,12 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Offers the newest GitHub release when it is newer than the installed app.
+ * Offers the version published in the repository's dist folder when it is newer than this one.
  * Android itself refuses an update that is not signed with the same key.
  */
 final class Updater {
-    private static final String REPO = "Gav7830/claude-code-project";
-    private static final String LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
+    private static final String DIST =
+            "https://raw.githubusercontent.com/Gav7830/claude-code-project/main/dist/";
     private static final String TAG = "NoAds";
 
     private final Activity activity;
@@ -37,28 +37,28 @@ final class Updater {
     void check() {
         new Thread(() -> {
             try {
-                String tag = new JSONObject(readText(LATEST)).getString("tag_name");
+                String latest = new JSONObject(readText(DIST + "version.json")).getString("version");
                 String installed = activity.getPackageManager()
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
-                if (Version.isNewer(tag, installed)) onUi(() -> offer(tag));
+                if (Version.isNewer(latest, installed)) onUi(() -> offer(latest));
             } catch (Exception e) {
                 Log.w(TAG, "update check failed", e); // Never disturb viewing over this.
             }
         }).start();
     }
 
-    private void offer(String tag) {
+    private void offer(String version) {
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(R.string.update_title)
-                .setMessage(activity.getString(R.string.update_message, tag.replace("v", "")))
-                .setPositiveButton(R.string.update_now, (d, w) -> install(tag))
+                .setMessage(activity.getString(R.string.update_message, version))
+                .setPositiveButton(R.string.update_now, (d, w) -> install(version))
                 .setNegativeButton(R.string.update_later, null)
                 .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
     }
 
-    private void install(String tag) {
+    private void install(String version) {
         AlertDialog progress = new AlertDialog.Builder(activity)
                 .setMessage(R.string.update_progress)
                 .setCancelable(false)
@@ -66,7 +66,7 @@ final class Updater {
         Context app = activity.getApplicationContext();
         new Thread(() -> {
             try {
-                stage(app, "https://github.com/" + REPO + "/releases/download/" + tag + "/NoAdsTV.apk");
+                stage(app, DIST + "NoAdsTV.apk?v=" + version);
             } catch (Exception e) {
                 Log.w(TAG, "update failed", e);
                 onUi(() -> Toast.makeText(app, R.string.update_failed, Toast.LENGTH_LONG).show());

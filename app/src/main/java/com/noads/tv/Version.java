@@ -1,6 +1,6 @@
 package com.noads.tv;
 
-/** Compares release tags such as "v1.10" with the installed version name. */
+/** Compares a published version such as "1.10" with the installed version name. */
 final class Version {
     private Version() {}
 
