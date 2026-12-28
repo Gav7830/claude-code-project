@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     /** Crashes in a row where the page process died soon after it started. */
     private int quickCrashes;
     private long webCreatedAt;
+    private boolean backArmed;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -222,17 +223,12 @@ public class MainActivity extends Activity {
         int key = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
 
-        // Holding Back opens the menu everywhere, even if the page is stuck.
-        if (key == KeyEvent.KEYCODE_BACK && down && e.getRepeatCount() > 0) {
-            if (e.isLongPress()) showMenu();
+        if (key == KeyEvent.KEYCODE_BACK) {
+            handleBack(e, down);
             return true;
         }
 
         if (offline.getVisibility() == View.VISIBLE) {
-            if (key == KeyEvent.KEYCODE_BACK) {
-                if (!down && !e.isCanceled()) finish();
-                return true;
-            }
             if (down && (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER)) {
                 offline.setVisibility(View.GONE);
                 if (quickCrashes >= MAX_QUICK_CRASHES) {
@@ -246,8 +242,6 @@ public class MainActivity extends Activity {
         }
 
         switch (key) {
-            case KeyEvent.KEYCODE_BACK:
-                return forward(e, KeyEvent.KEYCODE_ESCAPE);
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_BUTTON_A:
                 return forward(e, KeyEvent.KEYCODE_ENTER);
@@ -306,6 +300,30 @@ public class MainActivity extends Activity {
                 this, android.R.style.Theme_Material_NoActionBar_Fullscreen).setView(scroll).create();
         dialog.show();
         scroll.requestFocus();
+    }
+
+    /**
+     * Holding Back opens the menu everywhere, even if the page is stuck. A short press acts on
+     * release, because only then is it clear that it was not a long one.
+     */
+    private void handleBack(KeyEvent e, boolean down) {
+        if (down) {
+            if (e.getRepeatCount() == 0) {
+                backArmed = true;
+            } else if (backArmed && e.isLongPress()) {
+                backArmed = false;
+                showMenu();
+            }
+        } else if (backArmed) {
+            backArmed = false;
+            if (e.isCanceled()) return;
+            if (offline.getVisibility() == View.VISIBLE) {
+                finish();
+            } else {
+                forward(KeyEvent.changeAction(e, KeyEvent.ACTION_DOWN), KeyEvent.KEYCODE_ESCAPE);
+                forward(e, KeyEvent.KEYCODE_ESCAPE);
+            }
+        }
     }
 
     private boolean forward(KeyEvent e, int key) {
