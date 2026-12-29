@@ -7,7 +7,6 @@ keystore.properties
 .env*
 *.apk
 !dist/GClaudeTube.apk
-!dist/NoAdsTV.apk
 *.aab
 *.zip
 node_modules/

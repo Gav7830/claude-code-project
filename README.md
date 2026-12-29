@@ -3,8 +3,8 @@
 ## GClaudeTube
 
 Called NoAds TV until version 1.5. The package is still `com.noads.tv`, because Android needs it to
-update installed apps. `dist/NoAdsTV.apk` is version 1.7 and stays as it is: versions up to 1.6 look
-for updates under that name, and from 1.7 the app uses `GClaudeTube.apk`.
+update installed apps. Versions up to 1.6 look for updates under the old file name, which is gone, so
+they have to be updated once from the link below.
 
 An Android TV app (Android 6 and later) that opens YouTube's TV interface and removes ads from it.
 
