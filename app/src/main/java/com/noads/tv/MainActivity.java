@@ -16,6 +16,7 @@ import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -74,8 +75,7 @@ public class MainActivity extends Activity {
             root.postDelayed(this, NOTES_EVERY_MS);
         }
     };
-    private final Runnable startReport =
-            () -> web.evaluateJavascript(PAGE_STATE, state -> upload.send("start", state));
+    private final Runnable startReport = () -> askPage(state -> upload.send("start", state));
 
     @Override
     protected void onCreate(Bundle state) {
@@ -217,7 +217,10 @@ public class MainActivity extends Activity {
             boolean quick = SystemClock.elapsedRealtime() - webCreatedAt < 60_000;
             quickCrashes = quick ? quickCrashes + 1 : 0;
             if (quickCrashes < MAX_QUICK_CRASHES) createWebView();
-            else showMessage(R.string.webview_crash);
+            else {
+                showMessage(R.string.webview_crash);
+                upload.send("start", "page keeps crashing");
+            }
             return true;
         }
     }
@@ -310,22 +313,22 @@ public class MainActivity extends Activity {
                                 getString(upload.enabled() ? R.string.menu_upload_off : R.string.menu_upload_on)},
                         (d, which) -> {
                             if (which == 0) finish();
-                            else if (which == 1) collectReport();
+                            else if (which == 1) askPage(this::showReport);
                             else upload.setEnabled(!upload.enabled());
                         })
                 .show();
     }
 
-    /** Asks the page for its state, but shows the log even when the page does not answer. */
-    private void collectReport() {
-        boolean[] shown = {false};
+    /** Asks the page for its state. A page that is stuck or crashed counts as "no answer". */
+    private void askPage(ValueCallback<String> then) {
+        boolean[] answered = {false};
         web.evaluateJavascript(PAGE_STATE, state -> {
-            if (!shown[0]) showReport(state);
-            shown[0] = true;
+            if (!answered[0]) then.onReceiveValue(state);
+            answered[0] = true;
         });
         root.postDelayed(() -> {
-            if (!shown[0]) showReport("no answer");
-            shown[0] = true;
+            if (!answered[0]) then.onReceiveValue("no answer");
+            answered[0] = true;
         }, 2000);
     }
 
