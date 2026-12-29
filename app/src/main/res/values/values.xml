@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">NoAds TV</string>
+    <string name="app_name">GClaudeTube</string>
     <string name="offline">אין חיבור ל‑YouTube\nלחצו OK כדי לנסות שוב</string>
     <string name="webview_crash">רכיב הדפדפן של הטלוויזיה קורס\nעדכנו את Android System WebView בחנות Play ולחצו OK</string>
     <string name="old_webview">יש לעדכן את Android System WebView כדי שחסימת הפרסומות תעבוד באופן מלא</string>

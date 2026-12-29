@@ -68,7 +68,7 @@ final class Diagnostics {
 
     /** Newest first, so the useful part fits in one photo of the screen. */
     static String report(Context context, String page) {
-        return "NoAds TV " + versionName(context) + " | " + device(context)
+        return context.getString(R.string.app_name) + " " + versionName(context) + " | " + device(context)
                 + "\npage " + page + "\n\n" + lines();
     }
 

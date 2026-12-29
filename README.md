@@ -1,10 +1,13 @@
 # claude-code-project
 
-## NoAds TV
+## GClaudeTube
+
+Called NoAds TV until version 1.5. The file name `NoAdsTV.apk` and the package `com.noads.tv` stay the
+same, because installed apps need them to update.
 
 An Android TV app (Android 6 and later) that opens YouTube's TV interface and removes ads from it.
 
-**[Download NoAdsTV.apk](https://github.com/Gav7830/claude-code-project/raw/main/dist/NoAdsTV.apk)** (always the newest version)
+**[Download GClaudeTube (NoAdsTV.apk)](https://github.com/Gav7830/claude-code-project/raw/main/dist/NoAdsTV.apk)** (always the newest version)
 
 From version 1.1 the app checks for a new version when it starts and offers to install it.
 

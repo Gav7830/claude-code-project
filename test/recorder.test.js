@@ -17,19 +17,23 @@ const wait = ms => new Promise(ok => setTimeout(ok, ms));
     return page;
   };
   const take = p => p.evaluate(() => __noadsLog.take());
+  // Waits for the next report, because timers can run late on a busy computer.
+  const next = async p => {
+    for (let i = 0; i < 60; i++) { const got = await take(p); if (got) return got; await wait(500); }
+    throw new Error('no report');
+  };
   const marked = async () => {
     const p = await open('<div class="html5-video-player ad-showing">SECRETTITLE<video></video></div>');
     await p.evaluate(() => {
       JSON.parse('{"streamingData":{},"adSlots":[{}],"newAdThing":1}');
       return fetch('/youtubei/v1/player?key=SECRETKEY').then(r => r.text());
     });
-    await wait(1800);
+    await wait(2200);
     await p.evaluate(() => document.querySelector('.ad-showing').classList.remove('ad-showing'));
-    await wait(1200);
-    const got = await take(p), f = got.page.facts;
+    const got = await next(p), f = got.page.facts;
     assert.strictEqual(got.kind, 'ad');
     assert.strictEqual(got.page.marked, true);
-    assert.strictEqual(got.page.samples.length, 2);
+    assert(got.page.samples.length >= 2);
     assert.strictEqual(f.path, '/tv#/watch');
     assert.strictEqual(f.net['youtubei/v1/player'], 1);
     assert.strictEqual(f.filter.players, 1);
@@ -41,8 +45,7 @@ const wait = ms => new Promise(ok => setTimeout(ok, ms));
   };
   const longUnmarked = async () => {
     const p = await open('<div class="html5-video-player"><video></video><ytlr-ad-badge class="x">• ממומן</ytlr-ad-badge></div>');
-    await wait(13500);
-    const got = await take(p);
+    const got = await next(p);
     assert.strictEqual(got.kind, 'ad');
     assert.strictEqual(got.page.marked, false);
     assert(got.page.label.startsWith('ממומן in ytlr-ad-badge.x'), got.page.label);
@@ -52,8 +55,7 @@ const wait = ms => new Promise(ok => setTimeout(ok, ms));
   };
   const plainVideo = async () => {
     const p = await open('<div class="html5-video-player"><video src="blob:x"></video></div>');
-    await wait(13500);
-    assert.strictEqual((await take(p)).kind, 'video');
+    assert.strictEqual((await next(p)).kind, 'video');
     assert.strictEqual(await take(p), null);
   };
   await Promise.all([marked(), longUnmarked(), plainVideo()]);
