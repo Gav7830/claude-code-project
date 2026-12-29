@@ -7,7 +7,10 @@
 (function () {
   'use strict';
   if (window.__noads) return;
-  var stats = window.__noads = { removed: 0, skipped: 0, adsSeen: 0, installed: document.readyState };
+  // The extra counters are for recorder.js: removals by field, player responses that passed
+  // through here, and ad-like field names, which reveal ads delivered in an unknown field.
+  var stats = window.__noads = { removed: 0, skipped: 0, adsSeen: 0, installed: document.readyState,
+    fields: {}, players: 0, adKeys: [] };
 
   // Ad schedules attached to player responses.
   var AD_FIELDS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams'];
@@ -55,6 +58,7 @@
       if (has.call(node, AD_FIELDS[i])) {
         delete node[AD_FIELDS[i]];
         stats.removed++;
+        stats.fields[AD_FIELDS[i]] = (stats.fields[AD_FIELDS[i]] || 0) + 1;
       }
     }
     for (var k in node) if (has.call(node, k)) clean(node[k]);
@@ -65,9 +69,18 @@
     try { return clean(v); } catch (e) { return v; }
   }
 
+  function note(text) {
+    if (typeof text !== 'string' || text.indexOf('"streamingData"') < 0) return;
+    stats.players++;
+    (text.match(/"(?:ad[A-Z]|[a-z]\w{0,30}Ad[A-Z])\w{0,40}"(?=\s*:)/g) || []).forEach(function (k) {
+      if (stats.adKeys.length < 40 && stats.adKeys.indexOf(k) < 0) stats.adKeys.push(k);
+    });
+  }
+
   var parse = JSON.parse;
-  JSON.parse = function (text) {
+  stats.parse = JSON.parse = function (text) {
     var v = parse.apply(this, arguments);
+    try { note(text); } catch (e) { /* Only a diagnostic. */ }
     return v && typeof v === 'object' && HINT.test(text) ? safeClean(v) : v;
   };
 

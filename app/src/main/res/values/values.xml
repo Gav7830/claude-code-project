@@ -11,6 +11,11 @@
     <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
     <string name="menu_exit">יציאה</string>
     <string name="menu_log">יומן אבחון</string>
+    <string name="menu_upload_off">כיבוי שליחת יומן אוטומטית</string>
+    <string name="menu_upload_on">הפעלת שליחת יומן אוטומטית</string>
+    <string name="upload_notice">האפליקציה שולחת יומן תקלות למפתח, בלי פרטי חשבון וסרטונים.\nלכיבוי: לחיצה ארוכה על "חזור"</string>
+    <string name="upload_is_on">שליחת היומן הופעלה</string>
+    <string name="upload_is_off">שליחת היומן כבויה</string>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>
     </style>

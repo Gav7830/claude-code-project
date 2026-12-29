@@ -19,7 +19,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * A short log for troubleshooting. It stays on the device and is never sent anywhere.
+ * A short log for troubleshooting. {@link LogUpload} sends it unless that is turned off.
  * Addresses are stored without their query, which can hold sign-in codes.
  */
 final class Diagnostics {
@@ -67,15 +67,20 @@ final class Diagnostics {
     }
 
     /** Newest first, so the useful part fits in one photo of the screen. */
-    static synchronized String report(Context context, String page) {
+    static String report(Context context, String page) {
+        return "NoAds TV " + versionName(context) + " | " + device(context)
+                + "\npage " + page + "\n\n" + lines();
+    }
+
+    static String device(Context context) {
+        return Build.MANUFACTURER + " " + Build.MODEL + " | Android " + Build.VERSION.RELEASE
+                + "\nWebView " + webView(context);
+    }
+
+    static synchronized String lines() {
         StringBuilder out = new StringBuilder();
-        out.append("NoAds TV ").append(versionName(context))
-                .append(" | ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
-                .append(" | Android ").append(Build.VERSION.RELEASE)
-                .append("\nWebView ").append(webView(context))
-                .append("\npage ").append(page).append("\n");
         for (java.util.Iterator<String> i = LINES.descendingIterator(); i.hasNext(); ) {
-            out.append('\n').append(i.next());
+            out.append(i.next()).append('\n');
         }
         return out.toString();
     }
@@ -89,7 +94,7 @@ final class Diagnostics {
         return uri == null ? "?" : uri.getHost() + uri.getPath();
     }
 
-    private static String versionName(Context context) {
+    static String versionName(Context context) {
         try {
             return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
         } catch (Exception e) {

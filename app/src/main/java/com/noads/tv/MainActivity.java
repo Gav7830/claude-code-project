@@ -60,13 +60,30 @@ public class MainActivity extends Activity {
     private int quickCrashes;
     private long webCreatedAt;
     private boolean backArmed;
+    private LogUpload upload;
+
+    /** Collects what recorder.js noted, and notices an ad even when the scripts are missing. */
+    private static final String TAKE_NOTES = "window.__noadsLog?__noadsLog.take():"
+            + "document.querySelector('.ad-showing')?{kind:'ad',page:'scripts missing, ad showing'}:null";
+    private static final long NOTES_EVERY_MS = 3000;
+    private static final long START_REPORT_MS = 25_000;
+    private final Runnable collectNotes = new Runnable() {
+        @Override
+        public void run() {
+            web.evaluateJavascript(TAKE_NOTES, notes -> upload.sendNotes(notes));
+            root.postDelayed(this, NOTES_EVERY_MS);
+        }
+    };
+    private final Runnable startReport =
+            () -> web.evaluateJavascript(PAGE_STATE, state -> upload.send("start", state));
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Diagnostics.init(this);
         Diagnostics.log("WebView " + Diagnostics.webView(this));
-        script = readAsset("adblock.js");
+        script = readAsset("adblock.js") + "\n" + readAsset("recorder.js");
+        upload = new LogUpload(this);
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
@@ -80,6 +97,8 @@ public class MainActivity extends Activity {
         setContentView(root);
         createWebView();
         new Updater(this).check();
+        root.postDelayed(startReport, START_REPORT_MS);
+        upload.announceOnce();
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -287,10 +306,12 @@ public class MainActivity extends Activity {
 
     private void showMenu() {
         new AlertDialog.Builder(this)
-                .setItems(new CharSequence[]{getString(R.string.menu_exit), getString(R.string.menu_log)},
+                .setItems(new CharSequence[]{getString(R.string.menu_exit), getString(R.string.menu_log),
+                                getString(upload.enabled() ? R.string.menu_upload_off : R.string.menu_upload_on)},
                         (d, which) -> {
                             if (which == 0) finish();
-                            else collectReport();
+                            else if (which == 1) collectReport();
+                            else upload.setEnabled(!upload.enabled());
                         })
                 .show();
     }
@@ -310,6 +331,7 @@ public class MainActivity extends Activity {
 
     private void showReport(String state) {
         if (isFinishing() || isDestroyed()) return;
+        upload.send("menu", state);
         TextView text = new TextView(this);
         text.setText(Diagnostics.report(this, state));
         text.setTextColor(Color.WHITE);
@@ -365,6 +387,7 @@ public class MainActivity extends Activity {
         web.evaluateJavascript(
                 "document.querySelectorAll('video').forEach(function(v){v.pause()})", null);
         web.onPause();
+        root.removeCallbacks(collectNotes);
         CookieManager.getInstance().flush(); // keeps the user signed in
         super.onPause();
     }
@@ -373,10 +396,13 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        root.removeCallbacks(collectNotes);
+        root.postDelayed(collectNotes, NOTES_EVERY_MS);
     }
 
     @Override
     protected void onDestroy() {
+        root.removeCallbacks(startReport);
         root.removeAllViews();
         web.destroy();
         super.onDestroy();

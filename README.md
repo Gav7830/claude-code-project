@@ -9,16 +9,26 @@ An Android TV app (Android 6 and later) that opens YouTube's TV interface and re
 From version 1.1 the app checks for a new version when it starts and offers to install it.
 
 - `app/src/main/assets/adblock.js` strips ad data from YouTube's responses.
+- `app/src/main/assets/recorder.js` notes how ads behaved, for the diagnostic log.
 - `app/src/main/java/com/noads/tv/` holds the app: WebView, remote-control keys, ad-server blocking, updates.
 
 Build (needs the Android SDK and JDK 17 or later): `./gradlew assembleRelease`
 
-Test the filter (needs Playwright with Chromium): `node test/adblock.test.js`
+Test the filter (needs Playwright with Chromium): `node test/adblock.test.js` and `node test/recorder.test.js`
 
 ### Troubleshooting
 
-Hold Back on the remote and choose the diagnostic log. The log stays on the device and leaves out
-address parameters, which can hold sign-in codes.
+Hold Back on the remote and choose the diagnostic log. It leaves out address parameters, which can
+hold sign-in codes.
+
+From version 1.5 the app also sends this log to the developer when it starts, when an ad gets
+through, for a sample of videos, and when the log is opened. Each report has the app, Android and
+WebView versions, the TV model, a random installation number, errors, and technical details about
+the player and the ad. It has no account details, searches, video titles or video ids. Reports older
+than 14 days are deleted when a new one arrives. To turn sending off, hold Back and choose
+"כיבוי שליחת יומן אוטומטית".
+
+`LogUpload.java` holds a publishable key that can only add rows to the log table, not read them.
 
 ### Signing
 
