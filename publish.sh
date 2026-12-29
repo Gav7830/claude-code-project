@@ -12,6 +12,6 @@ java -cp "$classes" com.noads.tv.VersionTest
 ./gradlew assembleRelease lintRelease --parallel --console=plain
 version=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
 mkdir -p dist
-cp app/build/outputs/apk/release/app-release.apk dist/NoAdsTV.apk
+cp app/build/outputs/apk/release/app-release.apk dist/GClaudeTube.apk
 printf '{"version": "%s"}\n' "$version" > dist/version.json
 echo "dist/ is ready: version $version"

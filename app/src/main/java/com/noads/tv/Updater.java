@@ -64,7 +64,7 @@ final class Updater {
         Context app = activity.getApplicationContext();
         new Thread(() -> {
             try {
-                stage(app, DIST + "NoAdsTV.apk?v=" + version);
+                stage(app, DIST + "GClaudeTube.apk?v=" + version);
             } catch (Exception e) {
                 Diagnostics.log("update failed: " + e);
                 onUi(() -> Toast.makeText(app, R.string.update_failed, Toast.LENGTH_LONG).show());
@@ -86,7 +86,7 @@ final class Updater {
         try (PackageInstaller.Session session = installer.openSession(id)) {
             HttpURLConnection c = open(url);
             try (InputStream in = c.getInputStream();
-                 OutputStream out = session.openWrite("NoAdsTV.apk", 0, -1)) {
+                 OutputStream out = session.openWrite("GClaudeTube.apk", 0, -1)) {
                 long size = copy(in, out);
                 long expected = c.getContentLength();
                 if (expected >= 0 && size != expected) throw new IOException("download cut off");
@@ -119,7 +119,7 @@ final class Updater {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
-        c.setRequestProperty("User-Agent", "NoAdsTV");
+        c.setRequestProperty("User-Agent", "GClaudeTube");
         if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
         return c;
     }
