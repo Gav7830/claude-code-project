@@ -20,6 +20,13 @@ Build (needs the Android SDK and JDK 17 or later): `./gradlew assembleRelease`
 
 Test the filter (needs Playwright with Chromium): `node test/adblock.test.js` and `node test/recorder.test.js`
 
+### Phone app
+
+**[Download GClaudeTube-Mobile.apk](https://github.com/Gav7830/claude-code-project/raw/main/dist/GClaudeTube-Mobile.apk)**
+
+`mobile/` is a separate app for phones: YouTube's mobile site with the same ad filter. Its only
+permission is internet access. It does not update itself or send logs.
+
 ### Troubleshooting
 
 Hold Back on the remote and choose the diagnostic log. It leaves out address parameters, which can

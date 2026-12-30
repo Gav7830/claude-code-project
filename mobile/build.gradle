@@ -1,0 +1,58 @@
+// The phone app. It shares the ad filter, the ad host list and the icon with the TV app in :app.
+plugins { id "com.android.application" }
+
+def keystoreFile = rootProject.file("keystore.properties")
+def keystore = new Properties()
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystore.load(it) }
+
+def shared = layout.buildDirectory.dir("shared").get().asFile
+tasks.register("copyShared", Sync) {
+    into shared
+    from("../app/src/main/java/com/noads/tv/Hosts.java") { into "java/com/noads/tv" }
+    from("../app/src/main/assets/adblock.js") { into "assets" }
+    from("../app/src/main/res") { include "mipmap-*/**"; into "res" }
+}
+tasks.named("preBuild") { dependsOn "copyShared" }
+
+android {
+    namespace "com.noads.tv"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.gclaudetube.mobile"
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+    sourceSets {
+        main {
+            java.srcDir "$shared/java"
+            assets.srcDir "$shared/assets"
+            res.srcDir "$shared/res"
+        }
+    }
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            release {
+                storeFile rootProject.file(keystore.storeFile)
+                storePassword keystore.storePassword
+                keyAlias keystore.keyAlias
+                keyPassword keystore.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.findByName("release")
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation "androidx.webkit:webkit:1.14.0" }
