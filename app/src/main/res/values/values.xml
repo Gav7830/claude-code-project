@@ -9,7 +9,7 @@
     <string name="update_later">אחר כך</string>
     <string name="update_progress">מוריד את העדכון…</string>
     <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
-    <string name="menu_voice">חיפוש קולי</string>
+    <string name="release_for_voice">שחררו לחיפוש קולי, המשיכו ללחוץ לתפריט</string>
     <string name="voice_prompt">מה לחפש?</string>
     <string name="voice_unavailable">הטלוויזיה לא מאפשרת חיפוש קולי מתוך האפליקציה. חפשו עם המקלדת שעל המסך</string>
     <string name="voice_not_heard">לא נקלט חיפוש. נסו שוב</string>
@@ -17,7 +17,7 @@
     <string name="menu_log">יומן אבחון</string>
     <string name="menu_upload_off">כיבוי שליחת יומן אוטומטית</string>
     <string name="menu_upload_on">הפעלת שליחת יומן אוטומטית</string>
-    <string name="upload_notice">האפליקציה שולחת יומן תקלות למפתח, בלי פרטי חשבון וסרטונים.\nלכיבוי: לחיצה ארוכה על "חזור"</string>
+    <string name="upload_notice">האפליקציה שולחת יומן תקלות למפתח, בלי פרטי חשבון וסרטונים.\nלכיבוי: לחיצה של 3 שניות על "חזור"</string>
     <string name="upload_is_on">שליחת היומן הופעלה</string>
     <string name="upload_is_off">שליחת היומן כבויה</string>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">

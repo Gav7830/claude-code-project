@@ -67,6 +67,17 @@ public class MainActivity extends Activity {
     private int quickCrashes;
     private long webCreatedAt;
     private boolean backArmed;
+    private static final long HOLD_FOR_VOICE_MS = 700;
+    private static final long HOLD_FOR_MENU_MS = 3000;
+    private Toast hint;
+    private final Runnable voiceHint = () -> {
+        hint = Toast.makeText(this, R.string.release_for_voice, Toast.LENGTH_LONG);
+        hint.show();
+    };
+    private final Runnable holdMenu = () -> {
+        disarmBack();
+        showMenu();
+    };
     private static final int VOICE_REQUEST = 1;
     /** What was said, until the page is running again and can search for it. */
     private String pendingSearch;
@@ -321,13 +332,11 @@ public class MainActivity extends Activity {
 
     private void showMenu() {
         new AlertDialog.Builder(this)
-                .setItems(new CharSequence[]{getString(R.string.menu_voice),
-                                getString(R.string.menu_exit), getString(R.string.menu_log),
+                .setItems(new CharSequence[]{getString(R.string.menu_exit), getString(R.string.menu_log),
                                 getString(upload.enabled() ? R.string.menu_upload_off : R.string.menu_upload_on)},
                         (d, which) -> {
-                            if (which == 0) startVoiceSearch();
-                            else if (which == 1) finish();
-                            else if (which == 2) askPage(this::showReport);
+                            if (which == 0) finish();
+                            else if (which == 1) askPage(this::showReport);
                             else upload.setEnabled(!upload.enabled());
                         })
                 .show();
@@ -410,27 +419,36 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Holding Back opens the menu everywhere, even if the page is stuck. A short press acts on
-     * release, because only then is it clear that it was not a long one.
+     * Short press: back. Held for about a second and released: voice search. Held for three
+     * seconds: the menu, even if the page is stuck. Only the release tells the first two apart.
      */
     private void handleBack(KeyEvent e, boolean down) {
         if (down) {
-            if (e.getRepeatCount() == 0) {
-                backArmed = true;
-            } else if (backArmed && e.isLongPress()) {
-                backArmed = false;
-                showMenu();
-            }
-        } else if (backArmed) {
-            backArmed = false;
-            if (e.isCanceled()) return;
-            if (offline.getVisibility() == View.VISIBLE) {
-                finish();
-            } else {
-                forward(KeyEvent.changeAction(e, KeyEvent.ACTION_DOWN), KeyEvent.KEYCODE_ESCAPE);
-                forward(e, KeyEvent.KEYCODE_ESCAPE);
-            }
+            if (e.getRepeatCount() > 0) return;
+            backArmed = true;
+            root.postDelayed(voiceHint, HOLD_FOR_VOICE_MS);
+            root.postDelayed(holdMenu, HOLD_FOR_MENU_MS);
+            return;
         }
+        if (!backArmed) return;
+        disarmBack();
+        if (e.isCanceled()) return;
+        if (e.getEventTime() - e.getDownTime() >= HOLD_FOR_VOICE_MS) {
+            startVoiceSearch();
+        } else if (offline.getVisibility() == View.VISIBLE) {
+            finish();
+        } else {
+            forward(KeyEvent.changeAction(e, KeyEvent.ACTION_DOWN), KeyEvent.KEYCODE_ESCAPE);
+            forward(e, KeyEvent.KEYCODE_ESCAPE);
+        }
+    }
+
+    private void disarmBack() {
+        backArmed = false;
+        root.removeCallbacks(voiceHint);
+        root.removeCallbacks(holdMenu);
+        if (hint != null) hint.cancel();
+        hint = null;
     }
 
     private boolean forward(KeyEvent e, int key) {
@@ -446,6 +464,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        disarmBack();
         web.evaluateJavascript(
                 "document.querySelectorAll('video').forEach(function(v){v.pause()})", null);
         web.onPause();
