@@ -20,6 +20,11 @@ Build (needs the Android SDK and JDK 17 or later): `./gradlew assembleRelease`
 
 Test the filter (needs Playwright with Chromium): `node test/adblock.test.js` and `node test/recorder.test.js`
 
+### Voice search
+
+Hold Back and choose "חיפוש קולי". The results open inside the app, without ads. The remote's own
+microphone button belongs to the TV and opens the official YouTube app instead.
+
 ### Phone app
 
 **[Download GClaudeTube-Mobile.apk](https://github.com/Gav7830/claude-code-project/raw/main/dist/GClaudeTube-Mobile.apk)**

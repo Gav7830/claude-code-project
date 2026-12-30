@@ -9,6 +9,10 @@
     <string name="update_later">אחר כך</string>
     <string name="update_progress">מוריד את העדכון…</string>
     <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
+    <string name="menu_voice">חיפוש קולי</string>
+    <string name="voice_prompt">מה לחפש?</string>
+    <string name="voice_unavailable">הטלוויזיה לא מאפשרת חיפוש קולי מתוך האפליקציה. חפשו עם המקלדת שעל המסך</string>
+    <string name="voice_not_heard">לא נקלט חיפוש. נסו שוב</string>
     <string name="menu_exit">יציאה</string>
     <string name="menu_log">יומן אבחון</string>
     <string name="menu_upload_off">כיבוי שליחת יומן אוטומטית</string>

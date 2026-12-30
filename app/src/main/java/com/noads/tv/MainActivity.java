@@ -4,11 +4,14 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.speech.RecognizerIntent;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -32,10 +35,13 @@ import android.widget.Toast;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 
 public class MainActivity extends Activity {
@@ -61,6 +67,9 @@ public class MainActivity extends Activity {
     private int quickCrashes;
     private long webCreatedAt;
     private boolean backArmed;
+    private static final int VOICE_REQUEST = 1;
+    /** What was said, until the page is running again and can search for it. */
+    private String pendingSearch;
     private LogUpload upload;
 
     /** Collects what recorder.js noted, and notices an ad even when the scripts are missing. */
@@ -290,6 +299,9 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_BUTTON_A:
                 return forward(e, KeyEvent.KEYCODE_ENTER);
+            case KeyEvent.KEYCODE_SEARCH: // Sent by some remotes; most keep it for the system.
+                if (down && e.getRepeatCount() == 0) startVoiceSearch();
+                return true;
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
                 return media(down, 179);
             case KeyEvent.KEYCODE_MEDIA_PLAY:
@@ -309,14 +321,61 @@ public class MainActivity extends Activity {
 
     private void showMenu() {
         new AlertDialog.Builder(this)
-                .setItems(new CharSequence[]{getString(R.string.menu_exit), getString(R.string.menu_log),
+                .setItems(new CharSequence[]{getString(R.string.menu_voice),
+                                getString(R.string.menu_exit), getString(R.string.menu_log),
                                 getString(upload.enabled() ? R.string.menu_upload_off : R.string.menu_upload_on)},
                         (d, which) -> {
-                            if (which == 0) finish();
-                            else if (which == 1) askPage(this::showReport);
+                            if (which == 0) startVoiceSearch();
+                            else if (which == 1) finish();
+                            else if (which == 2) askPage(this::showReport);
                             else upload.setEnabled(!upload.enabled());
                         })
                 .show();
+    }
+
+    /**
+     * Listens with the TV's own speech recognition, so this app needs no microphone permission.
+     * The remote's microphone button belongs to the system and opens the official YouTube app.
+     */
+    private void startVoiceSearch() {
+        try {
+            startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+                    .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt)), VOICE_REQUEST);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Diagnostics.log("voice search unavailable: " + e.getClass().getSimpleName());
+            Toast.makeText(this, R.string.voice_unavailable, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != VOICE_REQUEST) return;
+        ArrayList<String> said = data == null ? null
+                : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        boolean heard = result == RESULT_OK && said != null && !said.isEmpty() && !said.get(0).trim().isEmpty();
+        // The words themselves are private and stay out of the log.
+        Diagnostics.log("voice search result " + result + (heard ? " with text" : " without text"));
+        if (heard) pendingSearch = said.get(0).trim();
+        else if (result != RESULT_CANCELED) {
+            Toast.makeText(this, R.string.voice_not_heard, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openPendingSearch() {
+        if (pendingSearch == null) return;
+        String page = "/search?q=" + Uri.encode(pendingSearch);
+        pendingSearch = null;
+        String url = web.getUrl();
+        if (url != null && url.startsWith(HOME) && offline.getVisibility() != View.VISIBLE) {
+            web.evaluateJavascript("location.hash=" + JSONObject.quote("#" + page), null);
+        } else {
+            offline.setVisibility(View.GONE);
+            web.loadUrl(HOME + "#" + page);
+        }
+        web.requestFocus();
     }
 
     /** Asks the page for its state. A page that is stuck or crashed counts as "no answer". */
@@ -401,6 +460,7 @@ public class MainActivity extends Activity {
         web.onResume();
         root.removeCallbacks(collectNotes);
         root.postDelayed(collectNotes, NOTES_EVERY_MS);
+        openPendingSearch();
     }
 
     @Override
