@@ -64,6 +64,10 @@ public class PlaybackService extends Service {
         return active;
     }
 
+    static boolean isPlaying() {
+        return active && playing;
+    }
+
     static void update(Context context, Player from, boolean nowPlaying, String newTitle, String newAuthor) {
         player = from;
         playing = nowPlaying;

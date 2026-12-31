@@ -21,9 +21,9 @@ import java.net.URL;
 
 /**
  * Installs the version published in the repository's dist folder when it is newer than this one.
- * Android itself refuses an update that is not signed with the same key.
+ * Android itself refuses an update that is not signed with the same key. The phone app uses this too.
  */
-final class Updater {
+class Updater {
     private static final String DIST =
             "https://raw.githubusercontent.com/Gav7830/claude-code-project/main/dist/";
 
@@ -34,19 +34,34 @@ final class Updater {
     private static String tried;
 
     private final Activity activity;
+    private final String versionFile;
+    private final String apkFile;
+    private final long checkEveryMs;
 
     Updater(Activity activity) {
+        this(activity, "version.json", "GClaudeTube.apk", CHECK_EVERY_MS);
+    }
+
+    Updater(Activity activity, String versionFile, String apkFile, long checkEveryMs) {
         this.activity = activity;
+        this.versionFile = versionFile;
+        this.apkFile = apkFile;
+        this.checkEveryMs = checkEveryMs;
+    }
+
+    /** Installing closes the app. Asked right before the update starts. */
+    boolean mayInterrupt() {
+        return true;
     }
 
     /** Called whenever the app comes to the front. Runs on the main thread. */
     void check() {
         long now = SystemClock.elapsedRealtime();
-        if (checkedAt != 0 && now - checkedAt < CHECK_EVERY_MS) return;
+        if (checkedAt != 0 && now - checkedAt < checkEveryMs) return;
         checkedAt = now;
         new Thread(() -> {
             try {
-                String latest = new JSONObject(readText(DIST + "version.json")).getString("version");
+                String latest = new JSONObject(readText(DIST + versionFile)).getString("version");
                 String installed = activity.getPackageManager()
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
                 if (Version.isNewer(latest, installed)) onUi(() -> start(latest));
@@ -58,6 +73,7 @@ final class Updater {
 
     /** Declining Android's confirmation returns here, so one version is not tried over and over. */
     private void start(String version) {
+        if (!mayInterrupt()) return;
         long now = SystemClock.elapsedRealtime();
         if (version.equals(tried) && now - triedAt < RETRY_EVERY_MS) return;
         tried = version;
@@ -73,7 +89,7 @@ final class Updater {
         Context app = activity.getApplicationContext();
         new Thread(() -> {
             try {
-                stage(app, DIST + "GClaudeTube.apk?v=" + version);
+                stage(app, DIST + apkFile + "?v=" + version);
             } catch (Exception e) {
                 Diagnostics.log("update failed: " + e);
                 onUi(() -> Toast.makeText(app, R.string.update_failed, Toast.LENGTH_LONG).show());

@@ -16,4 +16,6 @@ mkdir -p dist
 cp app/build/outputs/apk/release/app-release.apk dist/GClaudeTube.apk
 cp mobile/build/outputs/apk/release/mobile-release.apk dist/GClaudeTube-Mobile.apk
 printf '{"version": "%s"}\n' "$version" > dist/version.json
-echo "dist/ is ready: version $version"
+mobile=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' mobile/build.gradle)
+printf '{"version": "%s"}\n' "$mobile" > dist/mobile-version.json
+echo "dist/ is ready: version $version, phone app $mobile"

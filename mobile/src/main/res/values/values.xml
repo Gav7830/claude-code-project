@@ -2,6 +2,9 @@
     <string name="app_name">GClaudeTube</string>
     <string name="offline">אין חיבור ל‑YouTube\nגעו במסך כדי לנסות שוב</string>
     <string name="old_webview">יש לעדכן את Android System WebView כדי שחסימת הפרסומות תעבוד באופן מלא</string>
+    <string name="update_progress">מעדכן לגרסה %1$s… האפליקציה תיסגר, ואפשר לפתוח אותה שוב מיד</string>
+    <string name="update_done">GClaudeTube עודכנה. אפשר לפתוח אותה</string>
+    <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
     <string name="playback_channel">ניגון ברקע</string>
     <string name="play">המשך</string>
     <string name="mic_denied">כדי לחפש בקול, אשרו גישה למיקרופון בהגדרות הנייד: אפליקציות > GClaudeTube > הרשאות</string>

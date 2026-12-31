@@ -51,6 +51,13 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
     private static final int ASK_MIC = 1;
     private static final int ASK_NOTIFICATIONS = 2;
 
+    /** Looks for a new version at every opening, but never cuts off a song that is playing. */
+    private final Updater updater = new Updater(this, "mobile-version.json", "GClaudeTube-Mobile.apk", 0) {
+        @Override
+        boolean mayInterrupt() {
+            return !PlaybackService.isPlaying();
+        }
+    };
     private FrameLayout root;
     private WebView web;
     private TextView offline;
@@ -356,6 +363,7 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
         super.onStart();
         started = true;
         web.onResume();
+        updater.check();
     }
 
     @Override
