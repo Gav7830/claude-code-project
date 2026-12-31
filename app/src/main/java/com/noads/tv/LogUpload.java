@@ -18,7 +18,7 @@ import java.util.concurrent.Executors;
 /** Sends diagnostic reports to the developer's log table. Can be turned off in the menu. */
 final class LogUpload {
     private static final String TABLE =
-            "https://yfinujwxfmaugwrhkdjk.supabase.co/rest/v1/noads_youtube_tv_log";
+            "https://yfinujwxfmaugwrhkdjk.supabase.co/rest/v1/gclaudetube_log";
     /** Made to be public: it can only add rows to the table, not read or change them. */
     private static final String KEY = "sb_publishable_Camvvw9oyOJ7NnqwzwF9IQ_x6-PVavF";
     private static final int MAX_PER_RUN = 60;

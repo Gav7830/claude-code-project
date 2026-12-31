@@ -44,7 +44,7 @@ the player and the ad. It has no account details, searches, video titles or vide
 than 14 days are deleted when a new one arrives. To turn sending off, hold Back for three seconds and choose
 "כיבוי שליחת יומן אוטומטית".
 
-`LogUpload.java` holds a publishable key that can only add rows to the log table, not read them.
+`LogUpload.java` holds a publishable key that can only add rows to the `gclaudetube_log` table, not read them.
 
 ### Signing
 
