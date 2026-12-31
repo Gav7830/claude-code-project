@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
+import android.os.SystemClock;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -19,12 +20,18 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Offers the version published in the repository's dist folder when it is newer than this one.
+ * Installs the version published in the repository's dist folder when it is newer than this one.
  * Android itself refuses an update that is not signed with the same key.
  */
 final class Updater {
     private static final String DIST =
             "https://raw.githubusercontent.com/Gav7830/claude-code-project/main/dist/";
+
+    private static final long CHECK_EVERY_MS = 10 * 60_000;
+    private static final long RETRY_EVERY_MS = 60 * 60_000;
+    private static long checkedAt;
+    private static long triedAt;
+    private static String tried;
 
     private final Activity activity;
 
@@ -32,33 +39,35 @@ final class Updater {
         this.activity = activity;
     }
 
+    /** Called whenever the app comes to the front. Runs on the main thread. */
     void check() {
+        long now = SystemClock.elapsedRealtime();
+        if (checkedAt != 0 && now - checkedAt < CHECK_EVERY_MS) return;
+        checkedAt = now;
         new Thread(() -> {
             try {
                 String latest = new JSONObject(readText(DIST + "version.json")).getString("version");
                 String installed = activity.getPackageManager()
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
-                if (Version.isNewer(latest, installed)) onUi(() -> offer(latest));
+                if (Version.isNewer(latest, installed)) onUi(() -> start(latest));
             } catch (Exception e) {
                 Diagnostics.log("update check failed: " + e); // Never disturb viewing over this.
             }
         }).start();
     }
 
-    private void offer(String version) {
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(R.string.update_title)
-                .setMessage(activity.getString(R.string.update_message, version))
-                .setPositiveButton(R.string.update_now, (d, w) -> install(version))
-                .setNegativeButton(R.string.update_later, null)
-                .create();
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
+    /** Declining Android's confirmation returns here, so one version is not tried over and over. */
+    private void start(String version) {
+        long now = SystemClock.elapsedRealtime();
+        if (version.equals(tried) && now - triedAt < RETRY_EVERY_MS) return;
+        tried = version;
+        triedAt = now;
+        install(version);
     }
 
     private void install(String version) {
         AlertDialog progress = new AlertDialog.Builder(activity)
-                .setMessage(R.string.update_progress)
+                .setMessage(activity.getString(R.string.update_progress, version))
                 .setCancelable(false)
                 .show();
         Context app = activity.getApplicationContext();

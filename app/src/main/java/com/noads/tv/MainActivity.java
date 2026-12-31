@@ -66,7 +66,10 @@ public class MainActivity extends Activity {
     /** Crashes in a row where the page process died soon after it started. */
     private int quickCrashes;
     private long webCreatedAt;
+    private final Updater updater = new Updater(this);
+    private long pausedAt;
     private boolean backArmed;
+    private static final long AWAY_MS = 60_000;
     private static final long HOLD_FOR_VOICE_MS = 700;
     private static final long HOLD_FOR_MENU_MS = 3000;
     private Toast hint;
@@ -116,7 +119,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         createWebView();
-        new Updater(this).check();
+        updater.check();
         root.postDelayed(startReport, START_REPORT_MS);
         upload.announceOnce();
     }
@@ -464,6 +467,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        pausedAt = SystemClock.elapsedRealtime();
         disarmBack();
         web.evaluateJavascript(
                 "document.querySelectorAll('video').forEach(function(v){v.pause()})", null);
@@ -480,6 +484,8 @@ public class MainActivity extends Activity {
         root.removeCallbacks(collectNotes);
         root.postDelayed(collectNotes, NOTES_EVERY_MS);
         openPendingSearch();
+        // Not after a short break such as voice search, where an update would interrupt.
+        if (pausedAt != 0 && SystemClock.elapsedRealtime() - pausedAt > AWAY_MS) updater.check();
     }
 
     @Override

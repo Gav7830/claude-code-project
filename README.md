@@ -64,4 +64,4 @@ Without that file the build produces an unsigned APK.
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle`.
 2. Run `./publish.sh`. It builds and tests the app, then updates `dist/`.
-3. Commit and push. Installed apps offer the update the next time they start.
+3. Commit and push. Installed apps update themselves the next time they are opened.

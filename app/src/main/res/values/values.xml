@@ -3,11 +3,8 @@
     <string name="offline">אין חיבור ל‑YouTube\nלחצו OK כדי לנסות שוב</string>
     <string name="webview_crash">רכיב הדפדפן של הטלוויזיה קורס\nעדכנו את Android System WebView בחנות Play ולחצו OK</string>
     <string name="old_webview">יש לעדכן את Android System WebView כדי שחסימת הפרסומות תעבוד באופן מלא</string>
-    <string name="update_title">יש גרסה חדשה</string>
-    <string name="update_message">גרסה %1$s מוכנה להתקנה. האפליקציה תיסגר בסיום העדכון.</string>
-    <string name="update_now">עדכן עכשיו</string>
-    <string name="update_later">אחר כך</string>
-    <string name="update_progress">מוריד את העדכון…</string>
+    <string name="update_progress">מעדכן לגרסה %1$s… האפליקציה תיסגר, ואפשר לפתוח אותה שוב מיד</string>
+    <string name="update_done">GClaudeTube עודכנה. אפשר לפתוח אותה</string>
     <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
     <string name="release_for_voice">שחררו לחיפוש קולי, המשיכו ללחוץ לתפריט</string>
     <string name="voice_prompt">מה לחפש?</string>
