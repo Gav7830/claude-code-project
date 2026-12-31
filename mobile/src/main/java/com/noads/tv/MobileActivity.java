@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
@@ -29,20 +30,28 @@ import android.widget.Toast;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
 
-/** YouTube's mobile site with the ad filter, for phones. */
-public class MobileActivity extends Activity {
+/**
+ * YouTube's mobile site with the ad filter, for phones. While {@link PlaybackService} runs, the page
+ * goes on playing with the screen off or another app in front.
+ */
+public class MobileActivity extends Activity implements PlaybackService.Player {
     private static final String HOME = "https://m.youtube.com/";
 
     private FrameLayout root;
     private WebView web;
     private TextView offline;
     private String script;
+    private String playbackScript;
+    private boolean started;
     private View fullscreen;
     private WebChromeClient.CustomViewCallback fullscreenDone;
 
@@ -50,6 +59,7 @@ public class MobileActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         script = readAsset("adblock.js");
+        playbackScript = readAsset("playback.js");
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         // Android 15 draws apps under the system bars; full-screen video should still use it all.
@@ -78,7 +88,7 @@ public class MobileActivity extends Activity {
 
     @SuppressLint("SetJavaScriptEnabled")
     private void createWebView(String url) {
-        web = new WebView(this);
+        web = new PlayingWebView(this);
         web.setBackgroundColor(Color.BLACK);
         root.removeAllViews();
         root.addView(web);
@@ -97,9 +107,51 @@ public class MobileActivity extends Activity {
         } else {
             Toast.makeText(this, R.string.old_webview, Toast.LENGTH_LONG).show();
         }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+                && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "gclaudetubePlayback",
+                    Collections.singleton("https://*.youtube.com"),
+                    (view, message, origin, mainFrame, reply) -> {
+                        if (mainFrame && view == web) onPlaybackMessage(message.getData());
+                    });
+            WebViewCompat.addDocumentStartJavaScript(
+                    web, playbackScript, Collections.singleton("https://*.youtube.com"));
+        }
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.loadUrl(url);
+    }
+
+    /** Android tells a WebView that it is hidden when the screen goes off, and YouTube then pauses. */
+    private static class PlayingWebView extends WebView {
+        PlayingWebView(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(PlaybackService.isActive() ? View.VISIBLE : visibility);
+        }
+    }
+
+    private void onPlaybackMessage(String json) {
+        try {
+            JSONObject state = new JSONObject(json);
+            PlaybackService.update(this, this, state.getBoolean("playing"),
+                    state.optString("title"), state.optString("author"));
+        } catch (JSONException e) {
+            // Not from playback.js.
+        }
+    }
+
+    @Override
+    public void setPlaying(boolean play) {
+        web.evaluateJavascript("window.__gclaudetubePlay && __gclaudetubePlay(" + play + ")", null);
+    }
+
+    @Override
+    public void onPlaybackServiceStopped() {
+        if (!started) web.onPause();
     }
 
     /** For WebViews that cannot run the filter before the page. It installs itself only once. */
@@ -165,6 +217,7 @@ public class MobileActivity extends Activity {
         @TargetApi(26) // Older versions never call it.
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             leaveFullscreen();
+            PlaybackService.stop(MobileActivity.this);
             String url = view.getUrl();
             root.removeAllViews();
             view.destroy();
@@ -248,24 +301,34 @@ public class MobileActivity extends Activity {
     public void onBackPressed() {
         if (fullscreen != null) leaveFullscreen();
         else if (offline.getVisibility() != View.VISIBLE && web.canGoBack()) web.goBack();
+        else if (PlaybackService.isActive()) moveTaskToBack(true); // Closing would stop the song.
         else super.onBackPressed();
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        started = true;
+        web.onResume();
+    }
+
+    @Override
     protected void onPause() {
-        web.onPause();
         CookieManager.getInstance().flush();
         super.onPause();
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        web.onResume();
+    protected void onStop() {
+        started = false;
+        if (PlaybackService.isActive()) leaveFullscreen(); // A full-screen video always stops when hidden.
+        else web.onPause();
+        super.onStop();
     }
 
     @Override
     protected void onDestroy() {
+        PlaybackService.stop(this);
         root.removeAllViews();
         web.destroy();
         super.onDestroy();

@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 [ -f keystore.properties ] || { echo "keystore.properties is missing; updates must be signed (see README.md)" >&2; exit 1; }
 node test/adblock.test.js
 node test/recorder.test.js
+node test/playback.test.js
 classes=$(mktemp -d)
 trap 'rm -rf "$classes"' EXIT
 javac -d "$classes" app/src/main/java/com/noads/tv/Version.java test/VersionTest.java

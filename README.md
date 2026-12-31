@@ -18,7 +18,7 @@ From version 1.1 the app checks for a new version when it starts and offers to i
 
 Build (needs the Android SDK and JDK 17 or later): `./gradlew assembleRelease`
 
-Test the filter (needs Playwright with Chromium): `node test/adblock.test.js` and `node test/recorder.test.js`
+Test the filter (needs Playwright with Chromium): `node test/adblock.test.js`, `node test/recorder.test.js` and `node test/playback.test.js`
 
 ### Voice search
 
@@ -30,8 +30,12 @@ screen when it opens, until voice search was used once or the explanation was sh
 
 **[Download GClaudeTube-Mobile.apk](https://github.com/Gav7830/claude-code-project/raw/main/dist/GClaudeTube-Mobile.apk)**
 
-`mobile/` is a separate app for phones: YouTube's mobile site with the same ad filter. Its only
-permission is internet access. It does not update itself or send logs.
+`mobile/` is a separate app for phones: YouTube's mobile site with the same ad filter. It does
+not update itself or send logs.
+
+A video with sound goes on playing when the screen is off or another app is in front. A notification has a
+pause button, which also works from the lock screen and headphones. Playback stops when the app is swiped
+away. The app can use the internet, run a playback service and keep the phone awake while it plays.
 
 ### Troubleshooting
 
