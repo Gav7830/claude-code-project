@@ -7,6 +7,7 @@
     <string name="update_done">GClaudeTube עודכנה. אפשר לפתוח אותה</string>
     <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
     <string name="release_for_voice">שחררו לחיפוש קולי, המשיכו ללחוץ לתפריט</string>
+    <string name="voice_guide">🎤 חיפוש בדיבור\n1. החזיקו את כפתור \"חזור\" כשנייה ושחררו\n2. אמרו מה לחפש\nכפתור המיקרופון בשלט פותח את YouTube הרגיל, עם פרסומות</string>
     <string name="voice_prompt">מה לחפש?</string>
     <string name="voice_unavailable">הטלוויזיה לא מאפשרת חיפוש קולי מתוך האפליקציה. חפשו עם המקלדת שעל המסך</string>
     <string name="voice_not_heard">לא נקלט חיפוש. נסו שוב</string>

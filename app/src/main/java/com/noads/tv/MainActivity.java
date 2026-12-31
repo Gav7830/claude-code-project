@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private int quickCrashes;
     private long webCreatedAt;
     private final Updater updater = new Updater(this);
+    private final VoiceGuide guide = new VoiceGuide(this);
     private long pausedAt;
     private boolean backArmed;
     private static final long AWAY_MS = 60_000;
@@ -122,6 +123,7 @@ public class MainActivity extends Activity {
         updater.check();
         root.postDelayed(startReport, START_REPORT_MS);
         upload.announceOnce();
+        guide.showIfNeeded();
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -350,6 +352,7 @@ public class MainActivity extends Activity {
      * The remote's microphone button belongs to the system and opens the official YouTube app.
      */
     private void startVoiceSearch() {
+        guide.hide();
         try {
             startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -370,8 +373,10 @@ public class MainActivity extends Activity {
         boolean heard = result == RESULT_OK && said != null && !said.isEmpty() && !said.get(0).trim().isEmpty();
         // The words themselves are private and stay out of the log.
         Diagnostics.log("voice search result " + result + (heard ? " with text" : " without text"));
-        if (heard) pendingSearch = said.get(0).trim();
-        else if (result != RESULT_CANCELED) {
+        if (heard) {
+            pendingSearch = said.get(0).trim();
+            guide.learned();
+        } else if (result != RESULT_CANCELED) {
             Toast.makeText(this, R.string.voice_not_heard, Toast.LENGTH_LONG).show();
         }
     }

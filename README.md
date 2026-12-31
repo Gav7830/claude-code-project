@@ -23,7 +23,8 @@ Test the filter (needs Playwright with Chromium): `node test/adblock.test.js` an
 ### Voice search
 
 Hold Back for about a second and release it. The results open inside the app, without ads. The remote's own
-microphone button belongs to the TV and opens the official YouTube app instead.
+microphone button belongs to the TV and opens the official YouTube app instead. The app explains this on
+screen when it opens, until voice search was used once or the explanation was shown five times.
 
 ### Phone app
 
