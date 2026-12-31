@@ -36,6 +36,7 @@ not update itself or send logs.
 A video with sound goes on playing when the screen is off or another app is in front. A notification has a
 pause button, which also works from the lock screen and headphones. It stays, also while paused, until the app is swiped
 away. The app can use the internet, run a playback service and keep the phone awake while it plays.
+It asks to show notifications when first opened, and to use the microphone when voice search is first tapped.
 
 ### Troubleshooting
 

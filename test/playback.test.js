@@ -1,4 +1,4 @@
-// Runs the phone app's playback.js in Chromium with a real sound file.
+// Runs the phone app's playback.js and mic.js in Chromium with a real sound file.
 // Usage: node test/playback.test.js
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -18,6 +18,10 @@ wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(wav.length - 
     window.gclaudetubePlayback = { postMessage: m => window.sent.push(JSON.parse(m)) };
   });
   await page.addInitScript({ path: path.join(__dirname, '../mobile/src/main/assets/playback.js') });
+  await page.addInitScript(() => { // what a WebView answers
+    Permissions.prototype.query = d => Promise.resolve({ name: d.name, state: 'denied' });
+  });
+  await page.addInitScript({ path: path.join(__dirname, '../mobile/src/main/assets/mic.js') });
   await page.route('**/*', r => r.request().url().endsWith('.wav')
     ? r.fulfill({ body: wav, contentType: 'audio/wav' })
     : r.fulfill({ body: '<title>Song - YouTube</title><video src="a.wav"></video>', contentType: 'text/html' }));
@@ -52,6 +56,10 @@ wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(wav.length - 
     return [document.hidden, document.visibilityState, events];
   });
   assert.deepStrictEqual(hidden, [false, 'visible', 0], 'the page does not notice that it is hidden');
+
+  const states = await page.evaluate(() => Promise.all(['microphone', 'camera'].map(
+    name => navigator.permissions.query({ name }).then(s => s.state))));
+  assert.deepStrictEqual(states, ['prompt', 'denied'], 'only the microphone may be asked for');
   await browser.close();
-  console.log('playback.js: ok');
+  console.log('playback.js, mic.js: ok');
 })().catch(e => { console.error(e); process.exit(1); });

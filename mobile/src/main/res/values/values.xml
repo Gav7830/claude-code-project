@@ -4,6 +4,7 @@
     <string name="old_webview">יש לעדכן את Android System WebView כדי שחסימת הפרסומות תעבוד באופן מלא</string>
     <string name="playback_channel">ניגון ברקע</string>
     <string name="play">המשך</string>
+    <string name="mic_denied">כדי לחפש בקול, אשרו גישה למיקרופון בהגדרות הנייד: אפליקציות > GClaudeTube > הרשאות</string>
     <string name="pause">השהיה</string>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>

@@ -1,5 +1,6 @@
 package com.noads.tv;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
@@ -7,9 +8,11 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -45,13 +48,17 @@ import java.util.Collections;
  */
 public class MobileActivity extends Activity implements PlaybackService.Player {
     private static final String HOME = "https://m.youtube.com/";
+    private static final int ASK_MIC = 1;
+    private static final int ASK_NOTIFICATIONS = 2;
 
     private FrameLayout root;
     private WebView web;
     private TextView offline;
     private String script;
     private String playbackScript;
+    private String micScript;
     private boolean started;
+    private PermissionRequest micRequest; // waiting for the user to answer Android's question
     private View fullscreen;
     private WebChromeClient.CustomViewCallback fullscreenDone;
 
@@ -60,6 +67,7 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
         super.onCreate(state);
         script = readAsset("adblock.js");
         playbackScript = readAsset("playback.js");
+        micScript = readAsset("mic.js");
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         // Android 15 draws apps under the system bars; full-screen video should still use it all.
@@ -84,6 +92,14 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
 
         setContentView(root);
         createWebView(HOME);
+        askForNotifications();
+    }
+
+    /** Once: for the notification that pauses and resumes playback. */
+    private void askForNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || getPreferences(MODE_PRIVATE).getBoolean("asked", false)) return;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFICATIONS);
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -104,6 +120,8 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(
                     web, script, Collections.singleton("https://*.youtube.com"));
+            WebViewCompat.addDocumentStartJavaScript(
+                    web, micScript, Collections.singleton("https://*.youtube.com"));
         } else {
             Toast.makeText(this, R.string.old_webview, Toast.LENGTH_LONG).show();
         }
@@ -268,20 +286,48 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
 
         @Override
         public void onPermissionRequest(PermissionRequest request) {
-            for (String r : request.getResources()) {
-                if (PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID.equals(r)
-                        && Hosts.under(request.getOrigin().getHost(), "youtube.com")) {
-                    request.grant(new String[]{r});
-                    return;
+            if (Hosts.under(request.getOrigin().getHost(), "youtube.com")) {
+                for (String r : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID.equals(r)) {
+                        request.grant(new String[]{r});
+                        return;
+                    }
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                                == PackageManager.PERMISSION_GRANTED) {
+                            request.grant(new String[]{r});
+                        } else {
+                            if (micRequest != null) micRequest.deny();
+                            micRequest = request;
+                            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, ASK_MIC);
+                        }
+                        return;
+                    }
                 }
             }
             request.deny();
         }
 
         @Override
+        public void onPermissionRequestCanceled(PermissionRequest request) {
+            if (micRequest == request) micRequest = null;
+        }
+
+        @Override
         public Bitmap getDefaultVideoPoster() {
             return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code != ASK_MIC) return;
+        boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+        if (!granted) Toast.makeText(this, R.string.mic_denied, Toast.LENGTH_LONG).show();
+        if (micRequest == null) return;
+        if (granted) micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        else micRequest.deny();
+        micRequest = null;
     }
 
     private void leaveFullscreen() {
