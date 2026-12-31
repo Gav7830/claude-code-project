@@ -24,8 +24,8 @@ import android.os.PowerManager;
 
 /**
  * Keeps the app running while its page plays, and shows the notification with the pause button. It
- * starts with the first video that has sound, and stops after ten minutes of silence or when the app
- * is closed. Everything runs on the main thread.
+ * starts with the first video that has sound, and stays, also while paused, until the user closes the
+ * app. Everything runs on the main thread.
  */
 public class PlaybackService extends Service {
     /** What the service controls: the page in {@link MobileActivity}. */
@@ -38,7 +38,6 @@ public class PlaybackService extends Service {
     private static final String CHANNEL = "playback";
     private static final String TOGGLE = "toggle";
     private static final int NOTIFICATION = 1;
-    private static final long IDLE_STOP_MS = 10 * 60_000;
     /** Long enough to load the next video in a list with the screen off. */
     private static final long IDLE_SLEEP_MS = 60_000;
 
@@ -50,7 +49,6 @@ public class PlaybackService extends Service {
     private static String author = "";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable stopIdle = () -> stop(this);
     private final Runnable sleep = this::releaseWakeLock;
     private final BroadcastReceiver unplugged = new BroadcastReceiver() {
         @Override
@@ -144,13 +142,11 @@ public class PlaybackService extends Service {
 
     @SuppressLint("WakelockTimeout") // Released a minute after the sound stops.
     private void show() {
-        handler.removeCallbacks(stopIdle);
         handler.removeCallbacks(sleep);
         if (playing) {
             wakeLock.acquire();
         } else {
             handler.postDelayed(sleep, IDLE_SLEEP_MS);
-            handler.postDelayed(stopIdle, IDLE_STOP_MS);
         }
 
         session.setMetadata(new MediaMetadata.Builder()
