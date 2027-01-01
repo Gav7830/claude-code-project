@@ -104,6 +104,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!Device.isTv(this)) {
+            startActivity(new Intent(this, MobileActivity.class));
+            finish(); // Nothing below runs on a phone, so nothing is logged or sent from it.
+            return;
+        }
         Diagnostics.init(this);
         Diagnostics.log("WebView " + Diagnostics.webView(this));
         script = readAsset("adblock.js") + "\n" + readAsset("recorder.js");
@@ -495,9 +500,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        root.removeCallbacks(startReport);
-        root.removeAllViews();
-        web.destroy();
+        if (web != null) {
+            root.removeCallbacks(startReport);
+            root.removeAllViews();
+            web.destroy();
+        }
         super.onDestroy();
     }
 

@@ -52,7 +52,7 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
     private static final int ASK_NOTIFICATIONS = 2;
 
     /** Looks for a new version at every opening, but never cuts off a song that is playing. */
-    private final Updater updater = new Updater(this, "mobile-version.json", "GClaudeTube-Mobile.apk", 0) {
+    private final Updater updater = new Updater(this, 0) {
         @Override
         boolean mayInterrupt() {
             return !PlaybackService.isPlaying();
@@ -72,8 +72,8 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
-            startActivity(new Intent(this, WrongDeviceActivity.class));
+        if (Device.isTv(this)) {
+            startActivity(new Intent(this, MainActivity.class));
             finish(); // Nothing below runs on a TV.
             return;
         }
@@ -91,7 +91,7 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
         });
 
         offline = new TextView(this);
-        offline.setText(R.string.offline);
+        offline.setText(R.string.offline_phone);
         offline.setTextColor(Color.WHITE);
         offline.setTextSize(20);
         offline.setGravity(Gravity.CENTER);

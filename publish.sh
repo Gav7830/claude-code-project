@@ -10,12 +10,21 @@ classes=$(mktemp -d)
 trap 'rm -rf "$classes"' EXIT
 javac -d "$classes" app/src/main/java/com/noads/tv/Version.java test/VersionTest.java
 java -cp "$classes" com.noads.tv.VersionTest
-./gradlew assembleRelease lintRelease --parallel --console=plain
+./gradlew assembleRelease lintTvRelease lintPhoneRelease --parallel --console=plain
+check() { # file, activity of the icon
+    local info
+    info=$("$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump badging "$1")
+    for line in "^launchable-activity: name='com.noads.tv.$2'" "^leanback-launchable-activity: name='com.noads.tv.$2'" \
+        "^  *uses-feature-not-required: name='android.hardware.touchscreen'"; do
+        grep -q "$line" <<<"$info" || { echo "$1: missing $line" >&2; exit 1; }
+    done
+}
+check app/build/outputs/apk/tv/release/app-tv-release.apk MainActivity
+check app/build/outputs/apk/phone/release/app-phone-release.apk MobileActivity
 version=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
 mkdir -p dist
-cp app/build/outputs/apk/release/app-release.apk dist/GClaudeTube.apk
-cp mobile/build/outputs/apk/release/mobile-release.apk dist/GClaudeTube-Mobile.apk
+cp app/build/outputs/apk/tv/release/app-tv-release.apk dist/GClaudeTube.apk
+cp app/build/outputs/apk/phone/release/app-phone-release.apk dist/GClaudeTube-Mobile.apk
 printf '{"version": "%s"}\n' "$version" > dist/version.json
-mobile=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' mobile/build.gradle)
-printf '{"version": "%s"}\n' "$mobile" > dist/mobile-version.json
-echo "dist/ is ready: version $version, phone app $mobile"
+cp dist/version.json dist/mobile-version.json # phone versions up to 1.7 look here
+echo "dist/ is ready: version $version"

@@ -21,7 +21,7 @@ import java.net.URL;
 
 /**
  * Installs the version published in the repository's dist folder when it is newer than this one.
- * Android itself refuses an update that is not signed with the same key. The phone app uses this too.
+ * Android itself refuses an update that is not signed with the same key.
  */
 class Updater {
     private static final String DIST =
@@ -34,18 +34,14 @@ class Updater {
     private static String tried;
 
     private final Activity activity;
-    private final String versionFile;
-    private final String apkFile;
     private final long checkEveryMs;
 
     Updater(Activity activity) {
-        this(activity, "version.json", "GClaudeTube.apk", CHECK_EVERY_MS);
+        this(activity, CHECK_EVERY_MS);
     }
 
-    Updater(Activity activity, String versionFile, String apkFile, long checkEveryMs) {
+    Updater(Activity activity, long checkEveryMs) {
         this.activity = activity;
-        this.versionFile = versionFile;
-        this.apkFile = apkFile;
         this.checkEveryMs = checkEveryMs;
     }
 
@@ -61,7 +57,7 @@ class Updater {
         checkedAt = now;
         new Thread(() -> {
             try {
-                String latest = new JSONObject(readText(DIST + versionFile)).getString("version");
+                String latest = new JSONObject(readText(DIST + "version.json")).getString("version");
                 String installed = activity.getPackageManager()
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
                 if (Version.isNewer(latest, installed)) onUi(() -> start(latest));
@@ -89,7 +85,7 @@ class Updater {
         Context app = activity.getApplicationContext();
         new Thread(() -> {
             try {
-                stage(app, DIST + apkFile + "?v=" + version);
+                stage(app, DIST + BuildConfig.APK + "?v=" + version);
             } catch (Exception e) {
                 Diagnostics.log("update failed: " + e);
                 onUi(() -> Toast.makeText(app, R.string.update_failed, Toast.LENGTH_LONG).show());

@@ -8,11 +8,24 @@ android {
     namespace "com.noads.tv"
     compileSdk 35
     defaultConfig {
-        applicationId "com.noads.tv"
         minSdk 23
         targetSdk 35
-        versionCode 17
-        versionName "1.16"
+        versionCode 18
+        versionName "1.17"
+    }
+    // The same app under two names: both existed before there was one app for TVs and phones, and
+    // Android only updates an app that keeps its name.
+    buildFeatures { buildConfig true }
+    flavorDimensions = ["name"]
+    productFlavors {
+        tv {
+            applicationId "com.noads.tv"
+            buildConfigField "String", "APK", '"GClaudeTube.apk"'
+        }
+        phone {
+            applicationId "com.gclaudetube.mobile"
+            buildConfigField "String", "APK", '"GClaudeTube-Mobile.apk"'
+        }
     }
     signingConfigs {
         // The key and its passwords stay out of Git. See README.md.
@@ -32,6 +45,10 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
         }
+    }
+    lint {
+        // These look at each manifest file alone; publish.sh checks the finished app instead.
+        disable "MissingLeanbackLauncher", "MissingLeanbackSupport", "ImpliedTouchscreenHardware", "MissingTvBanner"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

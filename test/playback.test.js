@@ -17,11 +17,11 @@ wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(wav.length - 
     window.sent = [];
     window.gclaudetubePlayback = { postMessage: m => window.sent.push(JSON.parse(m)) };
   });
-  await page.addInitScript({ path: path.join(__dirname, '../mobile/src/main/assets/playback.js') });
+  await page.addInitScript({ path: path.join(__dirname, '../app/src/main/assets/playback.js') });
   await page.addInitScript(() => { // what a WebView answers
     Permissions.prototype.query = d => Promise.resolve({ name: d.name, state: 'denied' });
   });
-  await page.addInitScript({ path: path.join(__dirname, '../mobile/src/main/assets/mic.js') });
+  await page.addInitScript({ path: path.join(__dirname, '../app/src/main/assets/mic.js') });
   await page.route('**/*', r => r.request().url().endsWith('.wav')
     ? r.fulfill({ body: wav, contentType: 'audio/wav' })
     : r.fulfill({ body: '<title>Song - YouTube</title><video src="a.wav"></video>', contentType: 'text/html' }));

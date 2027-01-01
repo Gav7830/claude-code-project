@@ -6,11 +6,11 @@ Called NoAds TV until version 1.5. The package is still `com.noads.tv`, because 
 update installed apps. Versions up to 1.6 look for updates under the old file name, which is gone, so
 they have to be updated once from the link below.
 
-An Android TV app (Android 6 and later) that opens YouTube's TV interface and removes ads from it.
+An app for Android TV and Android phones (Android 6 and later) that opens YouTube without ads.
 
 **[Download GClaudeTube.apk](https://github.com/Gav7830/claude-code-project/raw/main/dist/GClaudeTube.apk)** (always the newest version)
 
-From version 1.1 the app checks for a new version when it starts and offers to install it.
+From version 1.1 the app checks for a new version when it starts, and from version 1.13 it installs it without asking.
 
 - `app/src/main/assets/adblock.js` strips ad data from YouTube's responses.
 - `app/src/main/assets/recorder.js` notes how ads behaved, for the diagnostic log.
@@ -26,25 +26,25 @@ Hold Back for about a second and release it. The results open inside the app, wi
 microphone button belongs to the TV and opens the official YouTube app instead. The app explains this on
 screen when it opens, until voice search was used once or the explanation was shown five times.
 
-### Phone app
+### On a phone
 
-**[Download GClaudeTube-Mobile.apk](https://github.com/Gav7830/claude-code-project/raw/main/dist/GClaudeTube-Mobile.apk)**
-
-`mobile/` is a separate app for phones: YouTube's mobile site with the same ad filter. It looks
-for a new version every time it is opened and installs it, unless something is playing. It does not send logs.
-On a TV it only shows where to get the TV app.
+The app notices by itself whether it runs on a TV or a phone (`Device.java`). On a phone it opens YouTube's
+mobile site with the same ad filter, looks for a new version at every opening, and does not send logs.
 
 A video with sound goes on playing when the screen is off or another app is in front. A notification has a
-pause button, which also works from the lock screen and headphones. It stays, also while paused, until the app is swiped
-away. The app can use the internet, run a playback service and keep the phone awake while it plays.
-It asks to show notifications when first opened, and to use the microphone when voice search is first tapped.
+pause button, which also works from the lock screen and headphones. It stays, also while paused, until the app
+is swiped away. The app asks to show notifications when first opened, and to use the microphone when voice
+search is first tapped.
+
+[GClaudeTube-Mobile.apk](https://github.com/Gav7830/claude-code-project/raw/main/dist/GClaudeTube-Mobile.apk)
+is the same app under the name of the earlier phone app (`com.gclaudetube.mobile`), so that it goes on updating.
 
 ### Troubleshooting
 
 Hold Back on the remote for three seconds and choose the diagnostic log. It leaves out address parameters, which can
 hold sign-in codes.
 
-From version 1.5 the app also sends this log to the developer when it starts, when an ad gets
+From version 1.5 the app on a TV also sends this log to the developer when it starts, when an ad gets
 through, for a sample of videos, and when the log is opened. Each report has the app, Android and
 WebView versions, the TV model, a random installation number, errors, and technical details about
 the player and the ad. It has no account details, searches, video titles or video ids. Reports older
