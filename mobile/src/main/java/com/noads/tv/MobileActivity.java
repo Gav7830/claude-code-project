@@ -72,6 +72,11 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            startActivity(new Intent(this, WrongDeviceActivity.class));
+            finish(); // Nothing below runs on a TV.
+            return;
+        }
         script = readAsset("adblock.js");
         playbackScript = readAsset("playback.js");
         micScript = readAsset("mic.js");
@@ -382,9 +387,11 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
 
     @Override
     protected void onDestroy() {
-        PlaybackService.stop(this);
-        root.removeAllViews();
-        web.destroy();
+        if (web != null) {
+            PlaybackService.stop(this);
+            root.removeAllViews();
+            web.destroy();
+        }
         super.onDestroy();
     }
 

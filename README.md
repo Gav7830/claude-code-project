@@ -32,6 +32,7 @@ screen when it opens, until voice search was used once or the explanation was sh
 
 `mobile/` is a separate app for phones: YouTube's mobile site with the same ad filter. It looks
 for a new version every time it is opened and installs it, unless something is playing. It does not send logs.
+On a TV it only shows where to get the TV app.
 
 A video with sound goes on playing when the screen is off or another app is in front. A notification has a
 pause button, which also works from the lock screen and headphones. It stays, also while paused, until the app is swiped

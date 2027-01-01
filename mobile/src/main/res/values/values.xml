@@ -5,6 +5,9 @@
     <string name="update_progress">מעדכן לגרסה %1$s… האפליקציה תיסגר, ואפשר לפתוח אותה שוב מיד</string>
     <string name="update_done">GClaudeTube עודכנה. אפשר לפתוח אותה</string>
     <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
+    <string name="wrong_device">זו הגרסה לנייד, והיא לא מתאימה לטלוויזיה.\nהסירו אותה, והתקינו את גרסת הטלוויזיה מהקישור הזה:</string>
+    <string name="download_tv_app">הורדת גרסת הטלוויזיה</string>
+    <string name="no_browser">אין דפדפן במכשיר הזה. הקלידו את הקישור באפליקציית ההורדות</string>
     <string name="playback_channel">ניגון ברקע</string>
     <string name="play">המשך</string>
     <string name="mic_denied">כדי לחפש בקול, אשרו גישה למיקרופון בהגדרות הנייד: אפליקציות > GClaudeTube > הרשאות</string>
