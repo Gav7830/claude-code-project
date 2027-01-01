@@ -4,6 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -48,6 +49,7 @@ import java.util.Collections;
  */
 public class MobileActivity extends Activity implements PlaybackService.Player {
     private static final String HOME = "https://m.youtube.com/";
+    private static final String TV_APP = "com.noads.tv";
     private static final int ASK_MIC = 1;
     private static final int ASK_NOTIFICATIONS = 2;
 
@@ -100,6 +102,24 @@ public class MobileActivity extends Activity implements PlaybackService.Player {
         setContentView(root);
         createWebView(HOME);
         askForNotifications();
+        offerToRemoveTvApp();
+    }
+
+    /** The TV app has the same name and icon. Android asks the user again before it removes it. */
+    private void offerToRemoveTvApp() {
+        if (getPreferences(MODE_PRIVATE).getBoolean("keepTvApp", false)) return;
+        try {
+            getPackageManager().getPackageInfo(TV_APP, 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.remove_tv_app)
+                .setPositiveButton(R.string.remove, (dialog, which) ->
+                        startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + TV_APP))))
+                .setNegativeButton(R.string.keep, (dialog, which) ->
+                        getPreferences(MODE_PRIVATE).edit().putBoolean("keepTvApp", true).apply())
+                .show();
     }
 
     /** Once: for the notification that pauses and resumes playback. */
