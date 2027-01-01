@@ -5,9 +5,6 @@
     <string name="update_progress">מעדכן לגרסה %1$s… האפליקציה תיסגר, ואפשר לפתוח אותה שוב מיד</string>
     <string name="update_done">GClaudeTube עודכנה. אפשר לפתוח אותה</string>
     <string name="update_failed">העדכון נכשל. נסו שוב מאוחר יותר</string>
-    <string name="remove_tv_app">בנייד מותקנת גם גרסת הטלוויזיה של GClaudeTube, ולכן יש שני אייקונים. להסיר אותה? הגרסה הזאת תישאר.</string>
-    <string name="remove">הסרה</string>
-    <string name="keep">להשאיר</string>
     <string name="playback_channel">ניגון ברקע</string>
     <string name="play">המשך</string>
     <string name="mic_denied">כדי לחפש בקול, אשרו גישה למיקרופון בהגדרות הנייד: אפליקציות > GClaudeTube > הרשאות</string>
